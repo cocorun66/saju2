@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사주 계산기</title>
+<meta name="claude:search" content="생년월일과 태어난 시각을 넣으면 사주 원국, 오행 분포, 십성, 12운성, 대운·세운·월운을 보여 주는 사주 계산기입니다. 크림색 바탕에 청록 단추를 쓴 밝은 카드 화면이며 휴대폰에서도 쓰기 쉽습니다. 만세력, 사주팔자, 四柱 계산기라고도 합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  /* 디자인 기준: ui-ux-pro-max (Soft UI Evolution 스타일, Korean Modern 글꼴, 모바일 터치 규칙) */
+  :root {
+    --bg: #fff8ec;          /* 환한 크림 */
+    --bg-soft: #fff1d6;     /* 햇살 노랑 옅게 */
+    --card: #ffffff;
+    --ink: #1f2a37;         /* 든든한 남색 글자 */
+    --sub: #5b6472;
+    --line: #efe5d3;
+    --primary: #17685a;     /* 든든한 청록 */
+    --primary-ink: #ffffff;
+    --primary-soft: #e3f2ee;
+    --sun: #ffc24b;         /* 발랄한 해 노랑 */
+    --sun-deep: #b97a00;
+    --shadow: 0 1px 2px rgba(31,42,55,.04), 0 8px 24px rgba(185,122,0,.08);
+    --radius: 20px;
+    --wood: #2e8b57; --fire: #d1453b; --earth: #b07d0b; --metal: #6f7680; --water: #2f5fa7;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; color: var(--ink); line-height: 1.6; touch-action: manipulation;
+    background: radial-gradient(1200px 420px at 50% -120px, var(--bg-soft), transparent 70%), var(--bg);
+    font-family: "Noto Sans KR", "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 40px 20px 56px; }
+
+  /* 머리글 */
+  .hero { text-align: center; margin-bottom: 28px; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid var(--line); color: var(--sun-deep);
+    font-size: 13px; font-weight: 700; padding: 6px 14px; border-radius: 999px; box-shadow: var(--shadow); }
+  .badge::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--sun); box-shadow: 0 0 0 3px #ffe7b0; }
+  h1 { font-size: clamp(28px, 6vw, 38px); font-weight: 900; letter-spacing: -0.02em; margin: 14px 0 6px; }
+  h1 em { font-style: normal; color: var(--primary); }
+  .lead { color: var(--sub); margin: 0; font-size: 16px; }
+
+  /* 카드와 중간 제목 */
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px 26px; margin-bottom: 20px; box-shadow: var(--shadow); }
+  h2 { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 700; margin: 0 0 18px; letter-spacing: -0.01em; }
+  h2::before { content: ""; width: 6px; height: 20px; border-radius: 3px; background: linear-gradient(var(--sun), var(--primary)); flex: none; }
+
+  /* 입력칸 */
+  form { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 18px; }
+  .full { grid-column: 1 / -1; }
+  label.f, fieldset { display: flex; flex-direction: column; gap: 8px; }
+  .lbl, legend { font-size: 15px; font-weight: 700; color: var(--ink); padding: 0; }
+  .lbl small, legend small { font-weight: 500; color: var(--sub); font-size: 13px; }
+  input[type=date], input[type=time] { font: inherit; font-size: 17px; min-height: 52px; padding: 10px 14px; width: 100%;
+    border: 1.5px solid var(--line); border-radius: 14px; color: var(--ink); background: #fffdf8; transition: border-color .15s, box-shadow .15s; }
+  input[type=date]:focus, input[type=time]:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); }
+  input:disabled { opacity: .5; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+
+  /* 선택 단추 (남/여, 양력/음력, 윤달, 시각 모름) */
+  .opts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .opts label { flex: 1 1 0; min-width: 76px; min-height: 52px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 0 14px; border: 1.5px solid var(--line); border-radius: 14px; background: #fffdf8; font-size: 16px; font-weight: 500;
+    cursor: pointer; user-select: none; transition: background .15s, border-color .15s, color .15s; -webkit-tap-highlight-color: transparent; }
+  .opts label input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .opts label:has(input:checked) { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); font-weight: 700; }
+  .opts label:has(input:focus-visible) { box-shadow: 0 0 0 4px var(--primary-soft); }
+  .opts label:has(input[type=checkbox])::before { content: ""; width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid #c9bfae; background: #fff; flex: none; }
+  .opts label:has(input[type=checkbox]:checked)::before { border-color: var(--primary); background: var(--primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat; }
+  .opts label.dim { opacity: .45; cursor: default; }
+  .unknown-row .opts label { flex: 0 1 auto; }
+
+  button { font: inherit; font-size: 18px; font-weight: 700; min-height: 58px; padding: 0 24px; border: 0; border-radius: 16px;
+    background: var(--primary); color: var(--primary-ink); cursor: pointer; box-shadow: 0 6px 16px rgba(23,104,90,.25);
+    transition: transform .1s, box-shadow .15s, background .15s; -webkit-tap-highlight-color: transparent; }
+  button:hover { background: #12594d; }
+  button:active { transform: translateY(1px); box-shadow: 0 3px 8px rgba(23,104,90,.25); }
+  button:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
+  .err { color: var(--fire); margin-top: 14px; font-size: 15px; font-weight: 500; }
+
+  /* 결과 */
+  .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .summary div { background: var(--bg); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+  .summary b { display: block; font-size: 13px; color: var(--sub); font-weight: 500; margin-bottom: 2px; }
+  .summary span { font-size: 18px; font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 10px 6px; text-align: center; }
+  thead th { color: var(--sub); font-weight: 500; font-size: 14px; }
+  tbody th { text-align: left; white-space: nowrap; color: var(--sub); font-weight: 500; font-size: 14px; }
+  .pillars thead th { font-weight: 700; color: var(--ink); }
+  .pillars td.big { font-size: 34px; font-weight: 900; padding: 14px 4px 6px; line-height: 1.1; }
+  .pillars td.big small { display: block; font-size: 13px; font-weight: 500; margin-top: 4px; }
+  .dim { opacity: .4; }
+  .e-목 { color: var(--wood); } .e-화 { color: var(--fire); } .e-토 { color: var(--earth); } .e-금 { color: var(--metal); } .e-수 { color: var(--water); }
+  .bars { display: grid; gap: 12px; }
+  .bar { display: grid; grid-template-columns: 34px 1fr 28px; align-items: center; gap: 12px; font-size: 15px; font-weight: 700; }
+  .bar i { display: block; height: 16px; border-radius: 8px; background: currentColor; min-width: 4px; }
+  .bar .track { background: var(--bg); border-radius: 8px; }
+  .note { font-size: 14px; color: var(--sub); margin: 14px 0 0; }
+  .interp { white-space: pre-line; margin: 0; font-size: 16px; }
+  ul.rel { margin: 0; padding-left: 20px; }
+  ul.rel li { margin: 4px 0; }
+  tr.now td { background: #fff4d9; font-weight: 700; }
+  details { margin-top: 10px; border-top: 1px solid var(--line); }
+  summary { cursor: pointer; font-weight: 700; min-height: 48px; display: flex; align-items: center; color: var(--primary); }
+  details table { margin-top: 4px; }
+  pre.raw { white-space: pre-wrap; font-size: 13px; background: var(--bg); padding: 14px; border-radius: 12px; overflow-x: auto; }
+  footer { font-size: 13px; color: var(--sub); margin-top: 32px; text-align: center; }
+  footer details { border: 0; text-align: left; }
+  footer summary { justify-content: center; color: var(--sub); font-weight: 500; }
+  footer pre { white-space: pre-wrap; font-size: 11.5px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  a { color: var(--primary); }
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+  /* 휴대폰 */
+  @media (max-width: 560px) {
+    main { padding: 28px 14px 40px; }
+    .card { padding: 22px 16px; border-radius: 18px; }
+    form { grid-template-columns: 1fr; gap: 18px; }
+    .pillars td.big { font-size: 28px; }
+    table { font-size: 14px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <span class="badge">만세력 · 사주 원국 · 대운</span>
+    <h1>나의 <em>사주</em> 보기</h1>
+    <p class="lead">생년월일과 태어난 시각만 넣으면 바로 풀어 드려요.</p>
+  </header>
+
+  <section class="card">
+    <h2>태어난 날 입력</h2>
+    <form id="f" autocomplete="off">
+      <label class="f"><span class="lbl">생년월일</span>
+        <input type="date" id="date" required min="1900-01-01" max="2100-12-31" value="1990-01-01">
+      </label>
+      <label class="f"><span class="lbl">태어난 시각</span>
+        <input type="time" id="time" value="12:00">
+      </label>
+      <fieldset>
+        <legend>성별 <small>대운 계산에 쓰여요</small></legend>
+        <div class="opts">
+          <label><input type="radio" name="gender" value="남" checked> 남</label>
+          <label><input type="radio" name="gender" value="여"> 여</label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>달력</legend>
+        <div class="opts">
+          <label><input type="radio" name="cal" value="solar" checked> 양력</label>
+          <label><input type="radio" name="cal" value="lunar"> 음력</label>
+          <label id="leapWrap" class="dim"><input type="checkbox" id="leap" disabled> 윤달</label>
+        </div>
+      </fieldset>
+      <div class="full unknown-row">
+        <div class="opts">
+          <label><input type="checkbox" id="unknown"> 태어난 시각을 몰라요</label>
+        </div>
+      </div>
+      <button type="submit" class="full">사주 보기</button>
+    </form>
+    <div id="err" class="err" role="alert" hidden></div>
+  </section>
+
+  <div id="out" hidden></div>
+
+  <footer>
+    <p>사주 계산: <a href="https://github.com/golbin/ssaju" target="_blank" rel="noopener">ssaju</a> v0.2.0 (MIT License, Copyright (c) 2026 Jin).
+      한국 표준시(Asia/Seoul) 기준이며 결과는 참고용입니다.</p>
+    <details>
+      <summary>ssaju 라이선스 전문</summary>
+<pre>MIT License
+
+Copyright (c) 2026 Jin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre>
+    </details>
+  </footer>
+</main>
+
+<script type="module">
+const LIB = "https://cdn.jsdelivr.net/npm/ssaju@0.2.0/dist/index.mjs";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+const STEMS = "甲乙丙丁戊己庚辛壬癸", STEMS_KO = "갑을병정무기경신임계";
+const BRANCHES = "子丑寅卯辰巳午未申酉戌亥", BRANCHES_KO = "자축인묘진사오미신유술해";
+const STEM_EL = "목목화화토토금금수수", BRANCH_EL = "수토목목토화화토금금토수";
+const ko = (ch) => { let i = STEMS.indexOf(ch); if (i >= 0) return STEMS_KO[i]; i = BRANCHES.indexOf(ch); return i >= 0 ? BRANCHES_KO[i] : ch; };
+const el = (ch) => { let i = STEMS.indexOf(ch); if (i >= 0) return STEM_EL[i]; i = BRANCHES.indexOf(ch); return i >= 0 ? BRANCH_EL[i] : ""; };
+const gz = (s) => [...(s || "")].map((c) => `<span class="e-${el(c)}">${esc(c)}</span>`).join("") + (s ? ` <small>(${[...s].map(ko).join("")})</small>` : "");
+const STRENGTH = { strong: "강함", weak: "약함", neutral: "중화" };
+const KEYS = ["hour", "day", "month", "year"], LABEL = { hour: "시주", day: "일주", month: "월주", year: "연주" };
+
+let lib;
+async function loadLib() {
+  if (!lib) lib = await import(LIB);
+  return lib;
+}
+
+document.querySelectorAll('input[name=cal]').forEach((r) => r.addEventListener("change", () => {
+  const lunar = document.querySelector('input[name=cal]:checked').value === "lunar";
+  $("leap").disabled = !lunar; if (!lunar) $("leap").checked = false;
+  $("leapWrap").classList.toggle("dim", !lunar);
+}));
+$("unknown").addEventListener("change", () => { $("time").disabled = $("unknown").checked; });
+
+$("f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const err = $("err"); err.hidden = true;
+  try {
+    const [y, m, d] = $("date").value.split("-").map(Number);
+    if (!y) throw new Error("생년월일을 넣어 주세요.");
+    const unknown = $("unknown").checked || !$("time").value;
+    const [hh, mm] = unknown ? [12, 0] : $("time").value.split(":").map(Number);
+    const { calculateSaju } = await loadLib();
+    const r = calculateSaju({
+      year: y, month: m, day: d, hour: hh, minute: mm,
+      gender: document.querySelector('input[name=gender]:checked').value,
+      calendar: document.querySelector('input[name=cal]:checked').value,
+      leap: $("leap").checked,
+    });
+    render(r, unknown);
+  } catch (ex) {
+    err.textContent = ex?.message?.includes("fetch") || ex?.message?.includes("import")
+      ? "계산 프로그램을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요."
+      : "계산하지 못했습니다: " + (ex?.message || ex);
+    err.hidden = false;
+  }
+});
+
+function render(r, unknown) {
+  const p = r.pillarDetails, i = r.input, a = r.advanced;
+  const dimH = (k) => (unknown && k === "hour" ? ' class="dim"' : "");
+  const dimC = (k) => (unknown && k === "hour" ? " dim" : "");
+  const row = (title, fn) => `<tr><th>${title}</th>${KEYS.map((k) => `<td${dimH(k)}>${fn(k)}</td>`).join("")}</tr>`;
+  const hidden = (k) => ["여기", "중기", "정기"].map((n) => p[k].hiddenStems[n]).filter(Boolean).map((c) => `<span class="e-${el(c)}">${c}</span>`).join(" ") || "-";
+  const max = Math.max(1, ...Object.values(r.fiveElements));
+  const birth = `${i.calendar === "lunar" ? "음력" : "양력"} ${i.year}년 ${i.month}월 ${i.day}일${i.leap ? " (윤달)" : ""}`
+    + (unknown ? " · 시각 모름" : ` ${String(i.hour).padStart(2, "0")}:${String(i.minute).padStart(2, "0")}`);
+  const solar = i.calendar === "lunar" ? ` → 양력 ${r.solar.year}.${r.solar.month}.${r.solar.day}` : "";
+
+  const rels = [...r.stemRelations.map((s) => `천간 ${s.desc}`)];
+  for (const [type, map] of Object.entries(r.branchRelations)) {
+    if (type === "지장간") continue;
+    for (const v of new Set(Object.values(map))) rels.push(`지지 ${v}`);
+  }
+
+  const cur = r.daeun.current;
+  $("out").innerHTML = `
+  <section class="card">
+    <h2>기본 정보</h2>
+    <p style="margin:0 0 12px">${esc(birth)}${esc(solar)} · ${esc(i.gender)} · 만 ${r.currentAge}세</p>
+    <div class="summary">
+      <div><b>일간 (나를 뜻하는 글자)</b><span class="e-${p.day.element.stem}">${p.day.stem}(${p.day.stemKo}) ${p.day.element.stem}</span></div>
+      <div><b>일간의 힘</b><span>${STRENGTH[a.dayStrength.strength] || a.dayStrength.strength} (${a.dayStrength.score})</span></div>
+      <div><b>격국</b><span>${esc(a.geukguk)}</span></div>
+      <div><b>용신 (도움이 되는 기운)</b><span>${a.yongsin.map((c) => `<span class="e-${el(c)}">${c}</span>`).join(", ") || "-"}</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>사주 원국</h2>
+    <div class="table-wrap"><table class="pillars">
+      <thead><tr><th></th>${KEYS.map((k) => `<th${dimH(k)}>${LABEL[k]}</th>`).join("")}</tr></thead>
+      <tbody>
+        <tr><th>천간</th>${KEYS.map((k) => `<td class="big e-${p[k].element.stem}${dimC(k)}">${p[k].stem}<small>${p[k].stemKo} · ${p[k].element.stem}${p[k].yinYang.stem === "양" ? "+" : "-"}</small></td>`).join("")}</tr>
+        <tr><th>지지</th>${KEYS.map((k) => `<td class="big e-${p[k].element.branch}${dimC(k)}">${p[k].branch}<small>${p[k].branchKo} · ${p[k].element.branch}${p[k].yinYang.branch === "양" ? "+" : "-"}</small></td>`).join("")}</tr>
+        ${row("천간 십성", (k) => (k === "day" ? "(나)" : esc(r.tenGods[k].stem)))}
+        ${row("지지 십성", (k) => esc(r.tenGods[k].branch))}
+        ${row("12운성", (k) => esc(r.stages12.bong[k]))}
+        ${row("지장간", hidden)}
+        ${row("12신살", (k) => esc(r.sals[k].twelveSal))}
+        ${row("특수신살", (k) => esc(r.sals[k].specialSals.join(", ") || "-"))}
+      </tbody>
+    </table></div>
+    ${unknown ? '<p class="note">태어난 시각이 없어서 낮 12시로 계산했습니다. 흐리게 표시한 시주는 정확하지 않습니다.</p>' : ""}
+  </section>
+
+  <section class="card">
+    <h2>오행 분포</h2>
+    <div class="bars">
+      ${["목", "화", "토", "금", "수"].map((k) => `<div class="bar e-${k}"><span>${k}</span><div class="track"><i style="width:${(r.fiveElements[k] / max) * 100}%"></i></div><span>${r.fiveElements[k]}</span></div>`).join("")}
+    </div>
+    <p class="note">공망: ${r.gongmang.branches.map((b, n) => `${b}(${r.gongmang.branchesKo[n]})`).join(", ")}
+      · 길신: ${esc(a.sinsal.gilsin.join(", ") || "-")} · 흉신: ${esc(a.sinsal.hyungsin.join(", ") || "-")}</p>
+  </section>
+
+  <section class="card">
+    <h2>간단 해석</h2>
+    <p class="interp">${esc(a.interpretation)}</p>
+    ${rels.length ? `<h2 style="margin-top:18px">글자 사이의 관계 (합·충·형 등)</h2><ul class="rel">${rels.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+  </section>
+
+  <section class="card">
+    <h2>대운 (10년 단위 흐름)</h2>
+    <p style="margin:0 0 8px">${r.daeun.basis.direction === "forward" ? "순행" : "역행"}, ${r.daeun.startAge}세 시작${cur ? ` · 지금은 <b>${gz(cur.ganzhi)}</b> 대운 (${cur.startAge}~${cur.endAge}세)` : ""}</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>나이</th><th>시작 해</th><th>간지</th><th>천간 십성</th><th>지지 십성</th><th>12운성</th><th>신살</th></tr></thead>
+      <tbody>${r.daeun.list.map((d) => `<tr${cur && d.ganzhi === cur.ganzhi ? ' class="now"' : ""}><td>${d.startAge}세</td><td>${d.startYear}</td><td>${gz(d.ganzhi)}</td><td>${esc(d.stemTenGod)}</td><td>${esc(d.branchTenGod)}</td><td>${esc(d.stage12)}</td><td>${esc(d.sal.join(", ") || "-")}</td></tr>`).join("")}</tbody>
+    </table></div>
+
+    <details>
+      <summary>세운 (해마다의 흐름)</summary>
+      <div class="table-wrap"><table>
+        <thead><tr><th>해</th><th>간지</th><th>천간 십성</th><th>지지 십성</th><th>12운성</th></tr></thead>
+        <tbody>${r.seyun.map((s) => `<tr${s.year === r.currentYear ? ' class="now"' : ""}><td>${s.year}</td><td>${gz(s.ganzhi)}</td><td>${esc(s.tenGodStem)}</td><td>${esc(s.tenGodBranch)}</td><td>${esc(s.stage12)}</td></tr>`).join("")}</tbody>
+      </table></div>
+    </details>
+    <details>
+      <summary>월운 (${r.currentYear}년 달마다의 흐름)</summary>
+      <div class="table-wrap"><table>
+        <thead><tr><th>달</th><th>간지</th><th>천간 십성</th><th>지지 십성</th><th>12운성</th></tr></thead>
+        <tbody>${r.wolun.map((w) => `<tr><td>${esc(w.monthName)}</td><td>${gz(w.ganzhi)}</td><td>${esc(w.stemTenGod)}</td><td>${esc(w.branchTenGod)}</td><td>${esc(w.stage12)}</td></tr>`).join("")}</tbody>
+      </table></div>
+    </details>
+    <details>
+      <summary>전체 결과 원문 보기</summary>
+      <pre class="raw">${esc(r.toMarkdown())}</pre>
+    </details>
+  </section>`;
+  $("out").hidden = false;
+  $("out").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+loadLib().catch(() => {});
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
